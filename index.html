@@ -1,123 +1,197 @@
-<script src="https://unpkg.com/three@0.115.0/build/three.min.js"></script>
-<script src="https://unpkg.com/three@0.115.0/examples/js/utils/BufferGeometryUtils.js"></script>
-<script src="https://unpkg.com/three@0.115.0/examples/js/controls/OrbitControls.js"></script>
-<script>
-  var noise = `
-  //
-// Description : Array and textureless GLSL 2D/3D/4D simplex 
-//               noise functions.
-//      Author : Ian McEwan, Ashima Arts.
-//  Maintainer : stegu
-//     Lastmod : 20110822 (ijm)
-//     License : Copyright (C) 2011 Ashima Arts. All rights reserved.
-//               Distributed under the MIT License. See LICENSE file.
-//               https://github.com/ashima/webgl-noise
-//               https://github.com/stegu/webgl-noise
-// 
-
-vec3 mod289(vec3 x) {
-  return x - floor(x * (1.0 / 289.0)) * 289.0;
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Codeflash - Samples</title> <!-- Sets the title of the webpage displayed in the browser tab -->
+<style>
+/* General reset to remove default padding and margins */
+*{
+  padding:0px;
+  margin:0px;
 }
 
-vec4 mod289(vec4 x) {
-  return x - floor(x * (1.0 / 289.0)) * 289.0;
+html {
+  height:100%; /* Ensures the height of the HTML element spans the viewport */
 }
 
-vec4 permute(vec4 x) {
-     return mod289(((x*34.0)+1.0)*x);
+body{
+  background-color:#ECE5DD; /* Sets the background color */
+  display: flex; /* Enables flexbox layout */
+  flex-direction:column; /* Arranges items in a column */
+  height:100%; /* Full viewport height */
 }
 
-vec4 taylorInvSqrt(vec4 r)
-{
-  return 1.79284291400159 - 0.85373472095314 * r;
+/* Top bar styling for the chatbot header */
+.top div{
+  display:flex;
+  align-items:center; /* Centers content vertically */
+  background-color:#EF878A; /* Header background color */
+  padding:10px;
 }
 
-float snoise(vec3 v)
-  { 
-  const vec2  C = vec2(1.0/6.0, 1.0/3.0) ;
-  const vec4  D = vec4(0.0, 0.5, 1.0, 2.0);
-
-// First corner
-  vec3 i  = floor(v + dot(v, C.yyy) );
-  vec3 x0 =   v - i + dot(i, C.xxx) ;
-
-// Other corners
-  vec3 g = step(x0.yzx, x0.xyz);
-  vec3 l = 1.0 - g;
-  vec3 i1 = min( g.xyz, l.zxy );
-  vec3 i2 = max( g.xyz, l.zxy );
-
-  //   x0 = x0 - 0.0 + 0.0 * C.xxx;
-  //   x1 = x0 - i1  + 1.0 * C.xxx;
-  //   x2 = x0 - i2  + 2.0 * C.xxx;
-  //   x3 = x0 - 1.0 + 3.0 * C.xxx;
-  vec3 x1 = x0 - i1 + C.xxx;
-  vec3 x2 = x0 - i2 + C.yyy; // 2.0*C.x = 1/3 = C.y
-  vec3 x3 = x0 - D.yyy;      // -1.0+3.0*C.x = -0.5 = -D.y
-
-// Permutations
-  i = mod289(i); 
-  vec4 p = permute( permute( permute( 
-             i.z + vec4(0.0, i1.z, i2.z, 1.0 ))
-           + i.y + vec4(0.0, i1.y, i2.y, 1.0 )) 
-           + i.x + vec4(0.0, i1.x, i2.x, 1.0 ));
-
-// Gradients: 7x7 points over a square, mapped onto an octahedron.
-// The ring size 17*17 = 289 is close to a multiple of 49 (49*6 = 294)
-  float n_ = 0.142857142857; // 1.0/7.0
-  vec3  ns = n_ * D.wyz - D.xzx;
-
-  vec4 j = p - 49.0 * floor(p * ns.z * ns.z);  //  mod(p,7*7)
-
-  vec4 x_ = floor(j * ns.z);
-  vec4 y_ = floor(j - 7.0 * x_ );    // mod(j,N)
-
-  vec4 x = x_ *ns.x + ns.yyyy;
-  vec4 y = y_ *ns.x + ns.yyyy;
-  vec4 h = 1.0 - abs(x) - abs(y);
-
-  vec4 b0 = vec4( x.xy, y.xy );
-  vec4 b1 = vec4( x.zw, y.zw );
-
-  //vec4 s0 = vec4(lessThan(b0,0.0))*2.0 - 1.0;
-  //vec4 s1 = vec4(lessThan(b1,0.0))*2.0 - 1.0;
-  vec4 s0 = floor(b0)*2.0 + 1.0;
-  vec4 s1 = floor(b1)*2.0 + 1.0;
-  vec4 sh = -step(h, vec4(0.0));
-
-  vec4 a0 = b0.xzyw + s0.xzyw*sh.xxyy ;
-  vec4 a1 = b1.xzyw + s1.xzyw*sh.zzww ;
-
-  vec3 p0 = vec3(a0.xy,h.x);
-  vec3 p1 = vec3(a0.zw,h.y);
-  vec3 p2 = vec3(a1.xy,h.z);
-  vec3 p3 = vec3(a1.zw,h.w);
-
-//Normalise gradients
-  vec4 norm = taylorInvSqrt(vec4(dot(p0,p0), dot(p1,p1), dot(p2, p2), dot(p3,p3)));
-  p0 *= norm.x;
-  p1 *= norm.y;
-  p2 *= norm.z;
-  p3 *= norm.w;
-
-// Mix final noise value
-  vec4 m = max(0.6 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0);
-  m = m * m;
-  return 42.0 * dot( m*m, vec4( dot(p0,x0), dot(p1,x1), 
-                                dot(p2,x2), dot(p3,x3) ) );
+/* User icon styling in the header */
+.usericon{
+  width:40px;
+  height:40px;
+  background-color:#ECE5DD; /* Icon background color */
+  color:#606060; /* Text color */
+  border-radius:50%; /* Circular icon */
+  font-size:20px;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  margin:0px;
+  margin-left:10px;
+  border:1px solid #ECE5DD; /* Border color matching the background */
+  padding:3px;
+  font-weight:bold;
 }
-`;
-</script>
 
-<div id="info" style="position: absolute;width:62px; height: 62px; top: 5px; left: 5px; overflow: hidden; margin:0; padding: 0">
-  <div id="circle" class="noselect"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAAkCAYAAADhAJiYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAI5SURBVFhH7ZjNSxVRGIcnwyQDsUzByjQqM1MiKlKMhCCrRUXriDT7XNfCpRuhNlGLWtS29pmr6g9o0SIIWki06w/p+Z13zuV0G+fY3JG5qA88zHuGO5d3zsd7zr3JJhuRg/gZP+GgblTNEk7jDC7qRpU8xK/YivvxO1bGVfyGz3EbVprQGVzGfXgSt2AsoXs4ZGG5HMKfOOpaSXIDVzNk+swRvO5aJdGNP/C8axl5CbXjAQsdbbgXT7tWg+jLv6ASCMkbsn68hHrW04EXLSzOVtSSnnOtv5nH2KR+ml49SvSRhXHUrW9Qk/ZX6m98hVnojUWYkIa0x8Ia91FD7jmGSizKHXyLu3Fn6i5swSyeYX0PjeAEjruWoe/TXPMMo56JomFRwQu5iacs/IesHhJdqIT2uJaxgGFSL9JrLlkJqavDiRmSN4dOoJa6ZzsOWOjQy6zU8zWyErqM6uIsYoXxZXoVfXjFQsctVF3LJSuh4xh2fUisMJ7DHRa61TploUMvGfZYJmud0AULHUooutLKHrKwXGjIrlno0JHlsIUrU+akVrJHLXRoUoc90omFJnXRZT+Gva5lPEEl79HRJYoK4ztspDBqzp3FsDAqQQ2tR8VzVZVaW8drbGTrmMT6reMBhvc0lHqmEI1urhqqEC31xxYWp+jxQyu0/vihI0kp/O8BTfUnnCelHtA8TXWE9RQ55N/FNTnke5rqZ5BHBbRpfih6PuBtnMX3ulE1+rPhY2p0o9xknZEkfwANi2KKMn3pRwAAAABJRU5ErkJggg=="></div>
-  <div id="title" style="position: absolute; left: 64px; font-family: Arial; font-size:52px; font-weight:bold; font-style:italic; color: darkorange;">
-    Palms <a style="font-size:10px;" href="http://west77.ru" target="blank">from the warlock's cave</a>
+/* Scale down the icon when clicked */
+.usericon:active{
+  transform: scale(0.9);
+}
+
+/* Username text styling */
+.username{
+  margin-left:7px;
+  font-weight:bold;
+  color:#FEFEFE; /* White text for visibility */
+}
+
+/* Container for chat messages */
+.messagesdiv{
+  width:100%; /* Full width */
+  height:100%; /* Takes up remaining space */
+  overflow:scroll; /* Allows scrolling when messages overflow */
+  flex-grow:1; /* Expands to occupy available space */
+}
+
+/* Bottom input container styling */
+.bottom{
+  width:100%;
+  background-color:#EF878A; /* Matches header color */
+  padding:13px 0px; /* Vertical padding */
+  display:flex;
+  justify-content:center; /* Centers input and button */
+}
+
+/* Text input styling */
+.inputtext{
+  float:left;
+  width:55%;
+  padding:12px 10px; /* Inner padding for readability */
+  border:none;
+  border-radius:15px; /* Rounded edges */
+  margin-right:15px; /* Spacing from the send button */
+  outline:none;
+  background-color:#ECE5DD; /* Background matches main body */
+  color:#606060; /* Text color */
+}
+
+/* Send button styling */
+.send{
+  padding:12px 15px;
+  background-color:#ECE5DD;
+  border:none;
+  border-radius:16px;
+  color:#606060; /* Text color */
+}
+
+/* Animation effect for the send button */
+.send:active{
+  transform: scale(1.1);
+}
+
+/* Styling for user messages (sent by the user) */
+.receiver-container{
+  border-radius: 10px 10px 0px 10px; /* Rounded edges with a different shape on the left */
+  background-color:#EF878A; /* Background for user messages */
+  color: #fff; /* White text */
+  padding: 10px;
+  max-width: 50vw; /* Limits message width to 50% of the viewport */
+  float: right; /* Aligns to the right */
+  margin: 2px 5px 2px 50vw; /* Spacing for positioning */
+  font-family: calibri; /* Font for messages */
+  word-wrap: break-word; /* Ensures text wraps within the box */
+}
+
+/* Styling for bot responses */
+.receiver-container2{
+  border-radius: 10px 10px 10px 0px; /* Rounded edges with a different shape on the right */
+  background-color:#ECA095; /* Background for bot messages */
+  color: #fff;
+  padding: 10px;
+  max-width: 50vw;
+  float: left; /* Aligns to the left */
+  margin: 2px 50vw 2px 5px;
+  font-family: calibri;
+  word-wrap: break-word;
+}
+
+/* Initial text prompt styling */
+.starttext{
+  width:70%; /* Width for the prompt */
+  color:#606060; /* Neutral text color */
+  padding:10px 15%; /* Centering by padding */
+  font-size:14px;
+}
+</style>
+</head>
+<body>
+
+<!-- Top section of the chat window -->
+<div class="top">
+  <div>
+    <p class="usericon" >C</p> <!-- User icon with "C" -->
+    <p class="username">Codeflash App<br><small><span id="spanonline" >Online</span></small></p> <!-- App name and status -->
   </div>
-  <iframe width="100%" height="150" scrolling="no" frameborder="no" src="https://w.soundcloud.com/player/?url=https%3A//api.soundcloud.com/tracks/296520859&amp;color=%23FFA500&amp;auto_play=false&amp;hide_related=true&amp;show_comments=false&amp;show_user=true&amp;show_reposts=false&amp;show_teaser=false&amp;visual=true"
-  style="position:absolute; top:64px;"></iframe>
 </div>
 
-<div class="text">
-  <span class="retro">Palms</span>
+<!-- Main chat messages container -->
+<div id="messagesdivid" class="messagesdiv" >
+  <p class="starttext" align="center">Hello, my name is Codeflash. I am an example of a chatbot.</p>
 </div>
+
+<!-- Input area for typing and sending messages -->
+<div class="bottom" align="center" >
+  <input type="text" class="inputtext" placeholder="Type your message..." id="message_box" >
+  <button class="send" onclick="send_text()">Send</button>
+</div>
+
+<script>
+/* Predefined answers for the chatbot */
+var answerlist = [ "Hello", "Okay", "I'm sorry. I don't understand.", "How are you?", "Thanks", "Good morning", "Good night", "Sorry", "Yes", "No", "I'm fine. How are you?" ]
+
+/* Function to handle sending messages */
+function send_text()
+{
+  var x = document.getElementById("message_box").value; /* Gets the text input */
+  if(x!="") /* Ensures the input is not empty */
+  {
+    var elem = document.createElement('div'); /* Creates a div for the user message */
+    var text = document.createTextNode(x); /* Creates a text node with the user's input */
+    elem.appendChild(text); /* Adds the text node to the div */
+    elem.className = 'receiver-container'; /* Styles the div as a user message */
+    document.getElementById("messagesdivid").appendChild(elem); /* Adds the div to the chat window */
+    document.getElementById('message_box').value = ""; /* Clears the input box */
+    document.getElementById("messagesdivid").scrollTo(0,document.getElementById("messagesdivid").scrollHeight); /* Auto-scrolls to the latest message */
+    document.getElementById("spanonline").innerHTML = "Typing..."; /* Updates the status to "Typing" */
+    setTimeout(answer, 2000); /* Simulates typing delay */
+  }
+}
+
+/* Function to generate a bot response */
+function answer()
+{
+  randomanswer = answerlist[Math.round(Math.random()*10)]; /* Randomly selects an answer */
+  var elem = document.createElement('div'); /* Creates a div for the bot response */
+  var text = document.createTextNode(randomanswer); /* Creates a text node with the answer */
+  elem.appendChild(text); /* Adds the text node to the div */
+  elem.className = 'receiver-container2'; /* Styles the div as a bot message */
+  document.getElementById("messagesdivid").appendChild(elem); /* Adds the div to the chat window */
+  document.getElementById("messagesdivid").scrollTo(0,document.getElementById("messagesdivid").scrollHeight); /* Auto-scrolls to the latest message */
+  document.getElementById("spanonline").innerHTML = "Online"; /* Updates the status to "Online" */
+}
+</script>
+</body>
+</html>
